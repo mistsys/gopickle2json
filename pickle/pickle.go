@@ -1059,6 +1059,9 @@ func loadDict(u *Unpickler) error {
 		return err
 	}
 	itemsLen := len(items)
+	if itemsLen&1 != 0 {
+		return fmt.Errorf("dict key without matching value")
+	}
 	d := types.NewDict(itemsLen/2, u.alloc_dram())
 	for i := 0; i < itemsLen-1; i += 2 {
 		err = d.Set(items[i], items[i+1])
@@ -1543,7 +1546,7 @@ func loadBuild(u *Unpickler) error {
 		slotState = tuple.Get(1)
 	}
 
-	if dict, ok := state.(*types.Dict); ok {
+	if dict, ok := state.(*types.Dict); ok && len(*dict) != 0 {
 		if settable, ok := inst.(types.PyDictSettable); ok {
 			for key, val := range dict.Range() {
 				err := settable.PyDictSet(key, val)
