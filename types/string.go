@@ -57,7 +57,7 @@ func (s *EscapedString) JSON(b *strings.Builder) {
 				// encode a literal fffd
 				b.WriteString("\\ufffd")
 			} // else it's the other 2 bytes of the invalid UTF-8 3-byte sequence
-		case '"', '\'': // python json.dump escapes ', despite it not being necessary
+		case '"':
 			b.WriteByte('\\')
 			b.WriteByte(byte(r))
 		case '\\':

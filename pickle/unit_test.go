@@ -110,7 +110,7 @@ func TestBitEqualDecodeRawUnicodeEscape(t *testing.T) {
 func TestPickledRawUnicodeEscape(t *testing.T) {
 	tests := [][3]string{ // UTF-8, pickle, JSON
 		// 8, 16 and 32-bit unicode
-		{"\"café'\t🐍…\\\n", "5622636166e927095c5530303031663430645c75323032365c75303035635c75303030610a70300a2e", `"\"caf\u00e9\'\t🐍…\\\n"`}, // pickle.dumps('"café\'\t🐍…\\\n', 0).hex()
+		{"\"café'\t🐍…\\\n", "5622636166e927095c5530303031663430645c75323032365c75303035635c75303030610a70300a2e", `"\"caf\u00e9'\t🐍…\\\n"`}, // pickle.dumps('"café\'\t🐍…\\\n', 0).hex()
 		// backslashes
 		{"\\", "565c75303035630a70300a2e", `"\\"`},                 // pickle.dumps('\\', 0).hex()
 		{"\n", "565c75303030610a70300a2e", `"\n"`},                 // pickle.dumps('\n', 0).hex()
@@ -171,7 +171,7 @@ func TestPickledRawUnicodeEscapeWithBitEqualEnabled(t *testing.T) {
 	// retest with surrogate pair conversion disabled
 	tests := [][3]string{ // UTF-8, pickle, JSON
 		// 8, 16 and 32-bit unicode
-		{"\"café'\t🐍…\\\n", "5622636166e927095c5530303031663430645c75323032365c75303035635c75303030610a70300a2e", `"\"caf\u00e9\'\t🐍…\\\n"`}, // pickle.dumps('"café\'\t🐍…\\\n', 0).hex(); json.dumps('"café\'\t🐍…\\\n') returns '"\\"caf\\u00e9\'\\t\\ud83d\\udc0d\\u2026\\\\\\n"'
+		{"\"café'\t🐍…\\\n", "5622636166e927095c5530303031663430645c75323032365c75303035635c75303030610a70300a2e", `"\"caf\u00e9'\t🐍…\\\n"`}, // pickle.dumps('"café\'\t🐍…\\\n', 0).hex(); json.dumps('"café\'\t🐍…\\\n') returns '"\\"caf\\u00e9\'\\t\\ud83d\\udc0d\\u2026\\\\\\n"'
 
 		// backslashes
 		{"\\", "565c75303035630a70300a2e", `"\\"`},                 // pickle.dumps('\\', 0).hex()
