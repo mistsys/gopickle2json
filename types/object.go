@@ -13,7 +13,6 @@ import (
 type ObjectClass struct{}
 
 var _ PyNewable = &ObjectClass{}
-var _ PyNewable = &ObjectClass{}
 
 func (o *ObjectClass) PyNew(args ...Object) (Object, error) {
 	if len(args) == 0 {
