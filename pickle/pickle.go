@@ -143,6 +143,10 @@ func (u *Unpickler) findClass(module, name string) (types.Object, error) {
 			return obj, nil
 		}
 	}
+	if module == "copy_reg" && name == "_reconstructor" {
+		// generic support for v0/v1 custom objects (which use copy_reg._reconstructor followed by a state load)
+		return &types.GenericObjectClass{}, nil
+	}
 	return nil, fmt.Errorf("don't know how to unpickle type %s.%s", module, name)
 }
 
