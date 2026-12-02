@@ -63,10 +63,10 @@ type PyAttrSettable interface {
 	// on the "object" itself.
 	//
 	// See: https://docs.python.org/3/library/functions.html#setattr
-	PySetAttr(key string, value Object) error
+	PySetAttr(name string, value Object) error
 }
 
-// Object is a generic json-converted python object.
+// Object is a generic python object that can convert itself to JSON.
 type Object interface {
 	JSON(*strings.Builder)
 }

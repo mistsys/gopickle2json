@@ -2,6 +2,7 @@ package pickle
 
 import (
 	"encoding/hex"
+	"fmt"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -337,4 +338,76 @@ func TestTupleDictKey(t *testing.T) {
 	obj.JSON(&b)
 	t.Logf("(%T) %v -> JSON %s", obj, obj, b.String())
 	t.Errorf("unexpected JSON value (%T) (%v) -> JSON %s", obj, obj, b.String())
+}
+
+type C_class struct{}
+
+func (cc *C_class) PyNew(args ...types.Object) (types.Object, error) {
+	fmt.Printf("__main__.C.__new__(%v)\n", args)
+	return &C{}, nil
+}
+func (cc *C_class) JSON(*strings.Builder) {}
+
+type C struct {
+	x int
+}
+
+func (c *C) PyDictSet(key, val types.Object) error {
+	if k, ok := key.(types.String); ok {
+		if k.String() == "x" {
+			if x, ok := val.(types.Int); ok {
+				c.x = int(x)
+				return nil
+			}
+		}
+	}
+	return fmt.Errorf("unknown __main__.C.__dict__ key %v", key)
+}
+func (c *C) PySetAttr(name string, val types.Object) error {
+	if name == "x" {
+		if x, ok := val.(types.Int); ok {
+			c.x = int(x)
+			return nil
+		}
+	}
+	return fmt.Errorf("unknown __main__.C attribute %q", name)
+}
+
+func (c *C) JSON(b *strings.Builder) {
+	b.WriteString(fmt.Sprintf(`{"x":%d}`, c.x))
+}
+
+func TestCustomClass(t *testing.T) {
+	tests := [][2]string{ // pickle, JSON
+		{"63636f70795f7265670a5f7265636f6e7374727563746f720a70300a28635f5f6d61696e5f5f0a430a70310a635f5f6275696c74696e5f5f0a6f626a6563740a70320a4e7470330a5270340a286470350a56780a70360a49330a73622e", `{"x":3}`}, // pickle.dumps(C(3),0).hex()
+		{"63636f70795f7265670a5f7265636f6e7374727563746f720a710028635f5f6d61696e5f5f0a430a7101635f5f6275696c74696e5f5f0a6f626a6563740a71024e7471035271047d710558010000007871064b0373622e", `{"x":3}`},             // pickle.dumps(C(3),1).hex()
+		{"8002635f5f6d61696e5f5f0a430a7100298171017d710258010000007871034b0373622e", `{"x":3}`},                                                                                                                   // pickle.dumps(C(3),2).hex()
+		{"8005951f000000000000008c085f5f6d61696e5f5f948c01439493942981947d948c0178944b0373622e", `{"x":3}`},                                                                                                       // pickle.dumps(C(3),5).hex()
+	}
+
+	for i, test := range tests {
+		in, _ := hex.DecodeString(test[0])
+		u := NewUnpickler(in)
+		u.FindClass = func(module, name string) (types.Object, error) {
+			fmt.Printf("FindClass(%q, %q)\n", module, name)
+			if module == "__main__" && name == "C" {
+				return &C_class{}, nil
+
+			}
+			return nil, nil //errors.New("nope")
+		}
+		obj, err := u.Load()
+		if err != nil {
+			t.Errorf("test case %d FAIL: %v", i, err)
+			continue
+		}
+
+		var b strings.Builder
+		obj.JSON(&b)
+		if b.String() != test[1] {
+			t.Errorf("test case %d FAIL: unexpected JSON value (%T) %v -> JSON %s (expected %s)", i, obj, obj, b.String(), test[1])
+		} else {
+			t.Logf("test case %d pass: (%T) %v -> JSON %s", i, obj, obj, b.String())
+		}
+	}
 }

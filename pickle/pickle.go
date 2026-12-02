@@ -31,11 +31,11 @@ type Unpickler struct {
 	ram            []types.Object
 	sram           [][]byte
 	dram           [][]types.Object
-	FindClass      func(module, name string) (types.Object, error)
-	PersistentLoad func(types.Object) (types.Object, error)
-	GetExtension   func(code int) (types.Object, error)
-	NextBuffer     func() (types.Object, error)
-	MakeReadOnly   func(types.Object) (types.Object, error)
+	FindClass      func(module, name string) (types.Object, error) // optional: lookup a custom class. return (Object,nil), or (nil,nil) if not found, or (_,err) to stop unpickling
+	PersistentLoad func(types.Object) (types.Object, error)        // optional: return the object referenced by the Persistant opcodes ('P' and 'Q')
+	GetExtension   func(code int) (types.Object, error)            // optional: return the object referenced by Ext(code) opcodes (0x82, 0x83 and 0x84)
+	NextBuffer     func() (types.Object, error)                    // optional: return the object referenced by NextBuffer opcode (0x97)
+	MakeReadOnly   func(types.Object) (types.Object, error)        // optional: implement ReadonlyBuffer opcode (0x98). without this ReadonlyBuffer is a no-op
 	proto          byte
 
 	// configuration
@@ -135,7 +135,13 @@ func (u *Unpickler) findClass(module, name string) (types.Object, error) {
 		}
 	}
 	if u.FindClass != nil {
-		return u.FindClass(module, name)
+		obj, err := u.FindClass(module, name)
+		if err != nil {
+			return nil, err
+		}
+		if obj != nil {
+			return obj, nil
+		}
 	}
 	return nil, fmt.Errorf("don't know how to unpickle type %s.%s", module, name)
 }
@@ -1316,7 +1322,7 @@ func loadReduce(u *Unpickler) error {
 	}
 	callable, callableOk := function.(types.Callable)
 	if !callableOk {
-		return fmt.Errorf("REDUCE requires a Callable object: %#v", function)
+		return fmt.Errorf("REDUCE requires a Callable object: (%T) %#v", function, function)
 	}
 
 	result, err := callable.Call(argsTuple...)
@@ -1554,10 +1560,12 @@ func loadBuild(u *Unpickler) error {
 					return err
 				}
 			}
+		} else {
+			return fmt.Errorf("type %T doesn't implement PyDictSettable but needs to", inst)
 		}
 	}
 
-	if dict, ok := slotState.(*types.Dict); ok {
+	if dict, ok := slotState.(*types.Dict); ok && len(*dict) != 0 {
 		if settable, ok := inst.(types.PyAttrSettable); ok {
 			for key, val := range dict.Range() {
 				key, ok := key.(types.String)
@@ -1569,6 +1577,8 @@ func loadBuild(u *Unpickler) error {
 					return err
 				}
 			}
+		} else {
+			return fmt.Errorf("type %T doesn't implement PyAttrSettable but needs to", inst)
 		}
 	}
 
